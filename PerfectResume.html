@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Resume Builder</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <!-- Load html2pdf for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* Custom styles for the document body and resume container */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Style the resume container for a clean print look */
+        #resume-preview {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            min-height: 1123px; /* A4 height approx 842pt, 1123px at 96 DPI */
+            padding: 40px 60px; /* Generous padding for printing */
+            margin-bottom: 20px;
+        }
+        /* Style for the horizontal divider line */
+        .resume-divider {
+            border-top: 1px solid #374151; /* Dark gray for subtle separation */
+            margin-top: 4px;
+            margin-bottom: 12px;
+        }
+        /* Style for interactive input elements */
+        input[type="text"], textarea {
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+        /* Ensure inputs and textareas use Inter font */
+        input, textarea, button {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background-color: white !important;
+            }
+            .input-panel, .download-button-container {
+                display: none !important;
+            }
+            #resume-preview {
+                margin: 0;
+                box-shadow: none;
+                /* Resetting units for proper printing */
+                width: 210mm !important; /* A4 width */
+                min-height: 297mm !important; /* A4 height */
+                padding: 15mm !important;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        
+        <!-- Input Panel (Left Column) -->
+        <div class="lg:w-1/3 p-6 bg-white rounded-xl shadow-lg input-panel h-fit sticky top-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-2">Resume Data Input</h1>
+            
+            <button id="downloadPdfBtn" 
+                    class="download-button-container w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md transition duration-200 mb-6">
+                Download Resume (PDF)
+            </button>
+
+            <!-- Personal Info -->
+            <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('personal')">Personal Info & Links</h2>
+                <div id="personal" class="space-y-3">
+                    <input type="text" id="name" placeholder="First name last name" class="w-full" oninput="updateResume()">
+                    <input type="text" id="phone" placeholder="+91 123456789" class="w-full" oninput="updateResume()">
+                    <input type="text" id="city" placeholder="City, India" class="w-full" oninput="updateResume()">
+                    <input type="text" id="email" placeholder="mailid@gmail.com" class="w-full" oninput="updateResume()">
+                    <textarea id="links" placeholder="LinkedIn | LeetCode | GitHub (Separate links with | )" class="w-full resize-none" rows="2" oninput="updateResume()"></textarea>
+                </div>
+            </div>
+            
+            <hr class="my-4">
+
+            <!-- Education -->
+            <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('education')">Education</h2>
+                <div id="education" class="space-y-3">
+                    <input type="text" id="degree" placeholder="Bachelor of Science in Computer Engineering" class="w-full" oninput="updateResume()">
+                    <input type="text" id="university" placeholder="University/College name, 0.0 CGPA" class="w-full" oninput="updateResume()">
+                    <input type="text" id="edu-dates" placeholder="2020 - 2024" class="w-full" oninput="updateResume()">
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Skills -->
+            <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('skills')">Skills</h2>
+                <div id="skills" class="space-y-3">
+                    <textarea id="prog-langs" placeholder="Programming Languages: C and C++ (Proficient), JavaScript (Intermediate), Python (Beginner)" class="w-full resize-none" rows="2" oninput="updateResume()"></textarea>
+                    <textarea id="databases" placeholder="Database and Language: Experience in MongoDB, MySQL, SQL (Intermediate)" class="w-full resize-none" rows="2" oninput="updateResume()"></textarea>
+                    <textarea id="frameworks" placeholder="Frameworks: working experience in React JS, Express JS, Node JS, Bootstrap" class="w-full resize-none" rows="2" oninput="updateResume()"></textarea>
+                    <textarea id="soft-skills" placeholder="Soft Skills: Collaboration, Communication, Leadership" class="w-full resize-none" rows="2" oninput="updateResume()"></textarea>
+                </div>
+            </div>
+            
+            <hr class="my-4">
+
+            <!-- Dynamic Work Experience (Example/Template) -->
+            <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('work')">Work Experience <button onclick="addSection('work')" class="text-sm text-green-600 hover:text-green-700 ml-2">(+)</button></h2>
+                <div id="work-sections" class="space-y-4">
+                    <!-- Work items will be appended here -->
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Dynamic Projects (Example/Template) -->
+            <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('projects')">Projects <button onclick="addSection('project')" class="text-sm text-green-600 hover:text-green-700 ml-2">(+)</button></h2>
+                <div id="project-sections" class="space-y-4">
+                    <!-- Project items will be appended here -->
+                </div>
+            </div>
+            
+            <hr class="my-4">
+
+             <!-- Achievements & Extra-Curricular -->
+             <div class="mb-4">
+                <h2 class="text-xl font-semibold mb-2 text-indigo-600 cursor-pointer" onclick="toggleSection('achievements')">Achievements</h2>
+                <div id="achievements" class="space-y-3">
+                    <textarea id="achievements-list" placeholder="Achievement 1&#10;Achievement 2&#10;Achievement 3 (One achievement per line)" class="w-full resize-none" rows="4" oninput="updateResume()"></textarea>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Resume Preview (Right Column) -->
+        <div class="lg:w-2/3 p-4">
+            <div id="resume-preview" class="rounded-lg">
+                <!-- Resume content will be injected here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Message Box (Instead of alert/confirm) -->
+    <div id="message-box" class="fixed top-4 right-4 bg-green-500 text-white p-4 rounded-lg shadow-xl hidden transition-opacity duration-300" role="alert"></div>
+
+    <script>
+        // Global state for dynamic sections
+        let workSections = [];
+        let projectSections = [];
+        let workIdCounter = 0;
+        let projectIdCounter = 0;
+
+        // --- Utility Functions ---
+
+        function showMessage(message, type = 'success') {
+            const box = document.getElementById('message-box');
+            box.textContent = message;
+            box.className = `fixed top-4 right-4 text-white p-4 rounded-lg shadow-xl transition-opacity duration-300 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        function toggleSection(id) {
+            const section = document.getElementById(id);
+            if (section) {
+                section.classList.toggle('hidden');
+            } else {
+                // For dynamic sections like 'work-sections' or 'project-sections'
+                const container = document.getElementById(id + '-sections');
+                if (container) {
+                    container.classList.toggle('hidden');
+                }
+            }
+        }
+        
+        // --- Dynamic Section Handlers ---
+
+        function addSection(type) {
+            if (type === 'work') {
+                workIdCounter++;
+                workSections.push({
+                    id: workIdCounter,
+                    title: `Job Title ${workIdCounter}`,
+                    company: `Company Name ${workIdCounter}`,
+                    dates: 'May 2022 - Sept 2022, Delhi, India',
+                    description: '• Achieved 90% ratings for doing... using [skills name] skills.\n• Optimized something which led to 100% of improvement in something or some skill'
+                });
+                renderInputSections('work');
+            } else if (type === 'project') {
+                projectIdCounter++;
+                projectSections.push({
+                    id: projectIdCounter,
+                    name: `Project name - GitHub ${projectIdCounter}`,
+                    techStack: 'Tech stack used: Technologies used.',
+                    description: '• Your contribution, features, uniqueness, etc.\n• Your contribution, features, uniqueness, etc.'
+                });
+                renderInputSections('project');
+            }
+            updateResume();
+        }
+
+        function removeSection(type, id) {
+            if (type === 'work') {
+                workSections = workSections.filter(item => item.id !== id);
+                renderInputSections('work');
+            } else if (type === 'project') {
+                projectSections = projectSections.filter(item => item.id !== id);
+                renderInputSections('project');
+            }
+            updateResume();
+        }
+
+        function updateSectionData(type, id, field, value) {
+            const array = type === 'work' ? workSections : projectSections;
+            const item = array.find(item => item.id === id);
+            if (item) {
+                item[field] = value;
+                updateResume();
+            }
+        }
+
+        function renderInputSections(type) {
+            const container = document.getElementById(type + '-sections');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            const array = type === 'work' ? workSections : projectSections;
+            const fields = type === 'work' 
+                ? [
+                    { key: 'title', placeholder: 'Job Title' },
+                    { key: 'company', placeholder: 'Company Name' },
+                    { key: 'dates', placeholder: 'May 2022 - Sept 2022, Delhi, India' },
+                    { key: 'description', placeholder: '• Bullet point 1\n• Bullet point 2 (One per line)', isTextarea: true, rows: 4 }
+                ]
+                : [
+                    { key: 'name', placeholder: 'Project Name - GitHub' },
+                    { key: 'techStack', placeholder: 'Tech stack used: Technologies used.' },
+                    { key: 'description', placeholder: '• Bullet point 1\n• Bullet point 2 (One per line)', isTextarea: true, rows: 4 }
+                ];
+
+            array.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'p-3 border border-gray-200 rounded-lg bg-gray-50';
+                
+                const removeBtn = `<button onclick="removeSection('${type}', ${item.id})" class="text-xs text-red-500 hover:text-red-700 float-right">Remove</button>`;
+                
+                let html = removeBtn;
+                fields.forEach(field => {
+                    const inputId = `${type}-${field.key}-${item.id}`;
+                    if (field.isTextarea) {
+                        html += `
+                            <label for="${inputId}" class="text-sm font-medium block mt-2">${field.placeholder.split(' ')[0]} Body:</label>
+                            <textarea id="${inputId}" placeholder="${field.placeholder}" rows="${field.rows}" 
+                                class="w-full resize-none mt-1" 
+                                oninput="updateSectionData('${type}', ${item.id}, '${field.key}', this.value)">${item[field.key]}</textarea>`;
+                    } else {
+                        html += `
+                            <input type="text" id="${inputId}" placeholder="${field.placeholder}" 
+                                class="w-full mt-1" 
+                                value="${item[field.key]}"
+                                oninput="updateSectionData('${type}', ${item.id}, '${field.key}', this.value)">`;
+                    }
+                });
+                
+                itemDiv.innerHTML = html;
+                container.appendChild(itemDiv);
+            });
+        }
+        
+        // --- Resume Rendering ---
+
+        function getResumeData() {
+            return {
+                personal: {
+                    name: document.getElementById('name').value || 'First name last name',
+                    phone: document.getElementById('phone').value || '+91 123456789',
+                    city: document.getElementById('city').value || 'City, India',
+                    email: document.getElementById('email').value || 'mailid@gmail.com',
+                    links: document.getElementById('links').value.split('|').map(l => l.trim()).filter(l => l)
+                },
+                education: {
+                    degree: document.getElementById('degree').value || 'Bachelor of Science in Computer Engineering',
+                    university: document.getElementById('university').value || 'University/College name, 0.0 CGPA',
+                    dates: document.getElementById('edu-dates').value || '2020 - 2024'
+                },
+                skills: {
+                    progLangs: document.getElementById('prog-langs').value,
+                    databases: document.getElementById('databases').value,
+                    frameworks: document.getElementById('frameworks').value,
+                    softSkills: document.getElementById('soft-skills').value
+                },
+                work: workSections,
+                projects: projectSections,
+                achievements: document.getElementById('achievements-list').value.split('\n').map(a => a.trim()).filter(a => a)
+            };
+        }
+
+        function renderResume(data) {
+            const preview = document.getElementById('resume-preview');
+            let html = '';
+
+            // 1. Header Section
+            const linksHtml = data.personal.links.map(link => 
+                `<span class="text-sm">${link}</span>`
+            ).join(' | ');
+
+            html += `
+                <div class="header text-center">
+                    <h1 class="text-4xl font-extrabold tracking-tight mb-1">${data.personal.name}</h1>
+                    <div class="flex flex-wrap justify-center space-x-2 text-sm text-gray-700">
+                        <span>${data.personal.phone}</span>
+                        <span class="font-bold text-gray-400">|</span>
+                        <span>${data.personal.city}</span>
+                        <span class="font-bold text-gray-400">|</span>
+                        <span>${data.personal.email}</span>
+                        <span class="font-bold text-gray-400">|</span>
+                    </div>
+                    <div class="mt-1 flex flex-wrap justify-center space-x-2 text-gray-700">${linksHtml}</div>
+                </div>
+            `;
+
+            // 2. Education Section
+            html += `
+                <div class="education mt-8">
+                    <h2 class="text-lg font-bold uppercase tracking-widest text-gray-800">Education</h2>
+                    <div class="resume-divider"></div>
+                    <div class="flex justify-between text-base">
+                        <p class="font-semibold">${data.education.degree}</p>
+                        <p class="font-semibold">${data.education.dates}</p>
+                    </div>
+                    <p class="text-sm text-gray-700 mt-1">${data.education.university}</p>
+                </div>
+            `;
+
+            // 3. Skills Section
+            const skills = [
+                { title: 'Programming Languages', content: data.skills.progLangs },
+                { title: 'Database and Language', content: data.skills.databases },
+                { title: 'Frameworks', content: data.skills.frameworks },
+                { title: 'Soft Skills', content: data.skills.softSkills }
+            ];
+
+            const skillsHtml = skills.filter(s => s.content).map(s => `
+                <p class="text-sm mt-1">
+                    <span class="font-semibold">${s.title}:</span> ${s.content}
+                </p>
+            `).join('');
+
+            if (skillsHtml) {
+                html += `
+                    <div class="skills mt-8">
+                        <h2 class="text-lg font-bold uppercase tracking-widest text-gray-800">Skills</h2>
+                        <div class="resume-divider"></div>
+                        ${skillsHtml}
+                    </div>
+                `;
+            }
+
+            // 4. Work Experience
+            const workHtml = data.work.map(item => `
+                <div class="mt-4">
+                    <div class="flex justify-between text-base">
+                        <p class="font-semibold">${item.title} <span class="font-normal text-gray-600">| ${item.company}</span></p>
+                        <p class="text-sm">${item.dates}</p>
+                    </div>
+                    <ul class="list-disc ml-5 text-sm mt-1 space-y-0.5">
+                        ${item.description.split('\n').map(line => `<li>${line.replace(/^•\s*/, '').trim()}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+
+            if (workHtml) {
+                html += `
+                    <div class="work-experience mt-8">
+                        <h2 class="text-lg font-bold uppercase tracking-widest text-gray-800">Work Experience</h2>
+                        <div class="resume-divider"></div>
+                        ${workHtml}
+                    </div>
+                `;
+            }
+
+            // 5. Projects
+            const projectsHtml = data.projects.map(item => `
+                <div class="mt-4">
+                    <p class="font-semibold text-base">${item.name}</p>
+                    <p class="text-sm text-gray-700">${item.techStack}</p>
+                    <ul class="list-disc ml-5 text-sm mt-1 space-y-0.5">
+                        ${item.description.split('\n').map(line => `<li>${line.replace(/^•\s*/, '').trim()}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+
+            if (projectsHtml) {
+                html += `
+                    <div class="projects mt-8">
+                        <h2 class="text-lg font-bold uppercase tracking-widest text-gray-800">Projects</h2>
+                        <div class="resume-divider"></div>
+                        ${projectsHtml}
+                    </div>
+                `;
+            }
+
+            // 6. Achievements & Extra-Curricular
+            if (data.achievements.length > 0) {
+                html += `
+                    <div class="achievements mt-8">
+                        <h2 class="text-lg font-bold uppercase tracking-widest text-gray-800">Achievements & Extra-Curricular Activities</h2>
+                        <div class="resume-divider"></div>
+                        <ul class="list-disc ml-5 text-sm mt-1 space-y-0.5">
+                            ${data.achievements.map(a => `<li>${a}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            preview.innerHTML = html;
+        }
+
+        function updateResume() {
+            const data = getResumeData();
+            renderResume(data);
+        }
+
+        // --- PDF Generation Function ---
+        document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+            const element = document.getElementById('resume-preview');
+            const data = getResumeData();
+            const filename = `${data.personal.name.replace(/\s/g, '_')}_Resume.pdf`;
+
+            // Configuration for html2pdf
+            const opt = {
+                margin: 0,
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, logging: true, dpi: 192, letterRendering: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            showMessage('Generating PDF...', 'info');
+            
+            // Generate PDF and start download
+            html2pdf().set(opt).from(element).save()
+                .then(() => {
+                    showMessage('PDF successfully downloaded!');
+                })
+                .catch(error => {
+                    console.error('PDF generation failed:', error);
+                    showMessage('PDF generation failed. Check console for details.', 'error');
+                });
+        });
+
+        // --- Initialization ---
+        
+        // Initial data setup to populate the form and preview
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set initial placeholder values
+            document.getElementById('name').value = 'First name last name';
+            document.getElementById('phone').value = '+91 123456789';
+            document.getElementById('city').value = 'City, India';
+            document.getElementById('email').value = 'mailid@gmail.com';
+            document.getElementById('links').value = 'LINKEDIN | LEETCODE | GitHub';
+            document.getElementById('degree').value = 'Bachelor of Computer Science';
+            document.getElementById('university').value = 'University/College name, 0.0 CGPA';
+            document.getElementById('edu-dates').value = '2020 - 2024';
+            document.getElementById('prog-langs').value = 'Programming Languages: C and C++ (Proficient), JavaScript (Intermediate), Python (Beginner)';
+            document.getElementById('databases').value = 'Database and Language: Experience in MongoDB, MySQL, SQL (Intermediate)';
+            document.getElementById('frameworks').value = 'Frameworks: working experience in React JS, Express JS, Node JS, Bootstrap';
+            document.getElementById('soft-skills').value = 'Soft Skills: Collaboration, Communication, Planning, Teamwork, Time Management, Leadership';
+            document.getElementById('achievements-list').value = 'Achievement 1\nAchievement 2\nAchievement 3';
+
+            // Add initial Work and Project sections
+            addSection('work');
+            addSection('project');
+            
+            // Initial render
+            updateResume();
+        });
+        
+    </script>
+</body>
+</html>
